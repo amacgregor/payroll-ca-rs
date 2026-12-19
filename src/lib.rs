@@ -78,6 +78,11 @@ pub const SPEC_VERSION: &str = data::SPEC_VERSION;
 
 #[doc = "An example for each kind of pay."]
 #[doc = ""]
+// The same links, for these pages as rustdoc shows them. The first definition wins.
+#[doc = "[quebec-page]: crate::quebec"]
+#[doc = "[limits-page]: crate::limits"]
+#[doc = "[error-type]: crate::Error"]
+#[doc = ""]
 #[doc = include_str!("../docs/guide.md")]
 pub mod guide {}
 
@@ -87,6 +92,9 @@ pub mod guide {}
 pub mod limits {}
 
 #[doc = "How Quebec's rules differ from those of the rest of Canada."]
+#[doc = ""]
+// The same links, for these pages as rustdoc shows them. The first definition wins.
+#[doc = "[field-reference-page]: crate::field_reference"]
 #[doc = ""]
 #[doc = include_str!("../docs/quebec.md")]
 pub mod quebec {}

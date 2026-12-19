@@ -2,6 +2,12 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## 0.1.1 - 2026-12-19
+
+### Fixed
+
+- The links between the guide, the limits page, the Quebec page and the field reference now work on docs.rs.
+
 ## 0.1.0 - 2026-12-19
 
 For `specVersion` 5.1.0 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v5.1.0`).

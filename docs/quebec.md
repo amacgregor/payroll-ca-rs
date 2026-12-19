@@ -61,7 +61,7 @@ Federal tax and EI go to the CRA. Quebec income tax, QPP and QPIP go to Revenu Q
 ## Inputs that only Quebec has
 
 Revenu Québec's guide has inputs that T4127 does not. They are in `quebec`, and the
-[field reference](field-reference.md) lists all of them. You will meet these first.
+[field reference][field-reference-page] lists all of them. You will meet these first.
 
 * `quebec.claim` is the total from form TP-1015.3-V.
 * `quebec.pension_contributions` is the deduction for Quebec tax, when it is not the federal one.
@@ -164,3 +164,5 @@ You are most likely to see these.
 Neither agency has confirmed that any of these is a mistake.
 [disagreements.md](https://github.com/amacgregor/lean-payroll-ca/blob/v5.1.0/docs/disagreements.md) in lean-payroll-ca
 has every difference, with an example and its largest effect.
+
+[field-reference-page]: field-reference.md

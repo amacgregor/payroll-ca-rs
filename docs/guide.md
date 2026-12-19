@@ -81,7 +81,7 @@ assert!(alone.last_regular_pay(250_000).calculate(edition).is_ok());
 
 Use `Place::Quebec`. The result has the same fields, and some hold something else. `cpp` is QPP and `provincial_tax`
 is Quebec income tax. `qpip` is the parental insurance premium, which only Quebec has.
-[Quebec and the rest of Canada](quebec.md) explains the rest.
+[Quebec and the rest of Canada][quebec-page] explains the rest.
 
 ```
 # use payroll_ca::{Edition, Place, Request};
@@ -156,8 +156,8 @@ assert!(pay.health_fund.is_some());
 
 ## Refusals
 
-Some requests have no meaning under the rules. `calculate` returns an [`Error`](crate::Error) for those and does not
-guess. Match on the variant, because the message can change. [Limits](limits.md) lists the refusals that surprise people.
+Some requests have no meaning under the rules. `calculate` returns an [`Error`][error-type] for those and does not
+guess. Match on the variant, because the message can change. [Limits][limits-page] lists the refusals that surprise people.
 
 ```
 # use payroll_ca::{Edition, Error, Place, Province, Request};
@@ -179,3 +179,7 @@ assert_eq!(request, Request::salary(Place::Other(Province::ON), 26, 250_000).uni
 let pay = calculate(edition, &request)?;
 # Ok::<(), payroll_ca::Error>(())
 ```
+
+[quebec-page]: quebec.md
+[limits-page]: limits.md
+[error-type]: https://docs.rs/payroll-ca/latest/payroll_ca/enum.Error.html
