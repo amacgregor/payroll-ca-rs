@@ -1,0 +1,66 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "17 7 * * *"
+
+permissions:
+  contents: read
+
+env:
+  SPEC_TAG: v5.1.0
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: amacgregor/lean-payroll-ca
+          ref: ${{ env.SPEC_TAG }}
+          path: spec
+      - name: The pinned commit is the tag's commit
+        run: test "$(git -C spec rev-parse HEAD)" = "$(python3 -c "import json; print(json.load(open('spec-lock.json'))['commit'])")"
+      - name: Generated amounts and the field reference are up to date
+        run: |
+          python3 scripts/sync_spec.py spec
+          python3 scripts/field_reference.py spec
+          cargo fmt
+          git diff --exit-code
+      - run: cargo fmt --check
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+        env:
+          PAYROLL_SPEC_VECTORS_DIR: ${{ github.workspace }}/spec/vectors
+      - name: The oldest supported Rust
+        run: |
+          rustup toolchain install 1.75 --profile minimal
+          cargo +1.75 build
+
+  # Random requests against the Lean oracle. Building the oracle takes a few minutes, so this runs each night.
+  differential:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: amacgregor/lean-payroll-ca
+          ref: ${{ env.SPEC_TAG }}
+          path: spec
+      - name: Build the oracle
+        working-directory: spec
+        run: |
+          curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
+          sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
+          "$HOME/.elan/bin/lake" build oracle
+      - run: cargo test --release --test differential -- --nocapture
+        env:
+          PAYROLL_SPEC_VECTORS_DIR: ${{ github.workspace }}/spec/vectors
+          PAYROLL_ORACLE: ${{ github.workspace }}/spec/.lake/build/bin/oracle
+          PAYROLL_DIFF_CASES: 200000
+          PAYROLL_DIFF_SEED: ${{ github.run_number }}
