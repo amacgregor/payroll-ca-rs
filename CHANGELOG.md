@@ -2,7 +2,7 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 0.1.0 - 2026-12-19
 
 For `specVersion` 5.1.0 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v5.1.0`).
 
@@ -15,4 +15,6 @@ For `specVersion` 5.1.0 of [lean-payroll-ca](https://github.com/amacgregor/lean-
   and another province.
 - `Request::salary` and `Request::commission`, which start a builder for a request.
 - `docs/field-reference.md`: every field with its symbol in T4127 or TP-1015.F.
+- `docs/limits.md`: what the crate assumes, leaves to the caller, refuses, and could not check.
+- `docs/quebec.md`: how Quebec's rules differ, and where the calculators differ from the guides.
 - Quebec's health services fund, workers' compensation premiums and the territorial payroll tax for one pay.

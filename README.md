@@ -1,22 +1,9 @@
 # payroll-ca
 
-Canadian payroll deductions in Rust, by the published formulas of CRA's T4127 and Revenu Québec's TP-1015.F.
+Canadian payroll deductions in Rust. You give it one pay. It tells you what to withhold and what the employer owes.
 
-The rules come from [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca), which states them in Lean 4 and
-checks them against the governments' calculators. This crate is for `specVersion` 5.1.0 (tag `v5.1.0`), and its tests
-run that version's cases.
-
+It follows the published formulas of the Canada Revenue Agency (guide T4127) and Revenu Québec (guide TP-1015.F).
 Money is in integer cents. The crate has no dependencies, no floating point and no `unsafe`.
-
-## What it does
-
-For one pay, in any province or territory, for pay dates from January 2024 to the end of 2027:
-
-* federal and provincial income tax, and Quebec income tax
-* CPP or QPP, the second contribution, EI and QPIP, for the employee and the employer
-* bonuses and retroactive increases, pay that varies (T4127's Option 2) and commissions with Form TD1X
-* Quebec's health services fund, workers' compensation premiums, and the payroll tax of the Northwest Territories and Nunavut
-* take-home pay
 
 ```rust
 use payroll_ca::{Edition, Place, Province, Request};
@@ -35,54 +22,75 @@ let pay = Request::salary(Place::Other(Province::BC), 26, 400_000) // $4,000 eve
 println!("tax {:?}, on the bonus {:?}, CPP {}, EI {}, net {:?}", pay.tax, pay.lump_tax, pay.cpp, pay.ei, pay.net_pay);
 ```
 
-`Request::salary` and `Request::commission` start a builder. It makes a plain `Request` with public fields, so you can
-also write `Request { union_dues: 2_500, ..Request::new(place, 26, 250_000) }` and call `calculate(edition, &request)`.
-[docs/guide.md](docs/guide.md) has an example for each kind of pay, and they run as tests.
-[`examples/deductions.rs`](examples/deductions.rs) has the same as a program: Quebec, commissions, pay that varies, the employer's share
-and a refusal.
+## What it does
 
-The fields have plain names, such as `pension_contributions` and `cpp_ytd`. Each one's doc comment ends with its name in
-the spec, which is the symbol of T4127 or TP-1015.F where the guide has one: `Spec: F`, `Spec: D`.
-[docs/field-reference.md](docs/field-reference.md) has them all in one table, with the builder method for each.
+It handles one pay, in any province or territory, for pay dates from January 2024 to December 2027.
 
-Not in this version: year-end slips (T4, RL-1), CRA's yearly review (PIER), yearly payroll taxes on employers, clergy
-residence deductions and past service pension adjustments. lean-payroll-ca has them.
+* federal and provincial income tax, and Quebec income tax
+* CPP or QPP, the second contribution, EI and QPIP, for the employee and the employer
+* bonuses and retroactive increases, pay that varies, and commissions with Form TD1X
+* Quebec's health services fund, workers' compensation premiums, and the payroll tax of the Northwest Territories and
+  Nunavut
+* take-home pay
 
-## Before you use it
+It does not do year-end slips, the CRA's yearly review of them, or yearly payroll taxes on employers.
 
-This crate does arithmetic. It does not replace a payroll professional, and these decisions stay with you:
+## Read these first
 
-* **Which benefits are taxable, pensionable or insurable.** Use CRA's benefits chart, and enter the parts as `pay`,
-  `pensionable_pay` and `insurable_pay`.
-* **The number of pays.** Set `pay_periods` to the real number of pays in the year, at the start of the year. With 27
-  biweekly pays and `pay_periods` of 26, CPP for the year is short.
-* **A bonus with no regular pay needs `last_regular_pay`**, the most recent regular pay. T4127 says to use it. Without it the bonus
-  would be taxed as the only income of the year, so the request is refused.
-* **The workers' compensation rate.** Each board sets it for each employer. Set `employer.workers_comp_pay` if some pay isn't
-  assessable.
-* **The health services fund exemption**, `employer.health_fund_relief`. It is for agriculture, forestry and fishing in 2026 and 2027.
-* **`territorial_pay`**, for an employee who works both inside and outside the Northwest Territories or Nunavut.
-* **After a move between Quebec and another province**, call `moved` with the contributions to the other plan and the insurable earnings so far.
+| Page | What it has |
+|---|---|
+| [Guide](docs/guide.md) | An example for each kind of pay. Every example runs as a test |
+| [Limits](docs/limits.md) | What the crate assumes, what it leaves to you, what it refuses and what nobody could check |
+| [Quebec and the rest of Canada](docs/quebec.md) | How the two agencies' rules differ, and where their calculators differ from their guides |
+| [Field reference](docs/field-reference.md) | Every field, with its symbol in T4127 or TP-1015.F |
 
-The published formulas decide every amount. Where CRA's calculator (PDOC) or Revenu Québec's (WebRAS) returns something
-else, this crate does not follow it.
-[disagreements.md](https://github.com/amacgregor/lean-payroll-ca/blob/v5.1.0/docs/disagreements.md) lists the reasons, and
-[known-differences.md](https://github.com/amacgregor/lean-payroll-ca/blob/v5.1.0/docs/known-differences.md) the limits.
+Start with Limits. The crate does arithmetic and does not replace a payroll professional. Some answers still have to
+come from you, such as which benefits are taxable and how many pays the year has.
 
-A request that the rules have no meaning for returns an `Error`. Match on the variant; the message can change.
+## How to build a request
+
+`Request::salary` and `Request::commission` start a builder. Add what the pay has, then call `calculate`.
+
+The builder makes a plain `Request` with public fields, so you can also fill the struct in yourself.
+
+```rust
+use payroll_ca::{calculate, Edition, Place, Province, Request};
+
+let edition = Edition::for_date(2027, 3, 12).expect("no edition for that date");
+let request = Request { union_dues: 2_500, ..Request::new(Place::Other(Province::ON), 26, 250_000) };
+let pay = calculate(edition, &request).expect("refused");
+```
+
+The fields have plain names, such as `pension_contributions` and `cpp_ytd`. The guides use symbols for the same things.
+Each field's doc comment ends with its symbol, such as `Spec: F` or `Spec: D`, so you can look it up in the guide.
+
+[`examples/deductions.rs`](examples/deductions.rs) is a program with eight cases.
+
+Some requests have no meaning under the rules. Those return an `Error`. Match on the variant, because the message can
+change.
+
+## Where the rules come from
+
+The rules were first written in Lean 4, in [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca). That project
+proves properties of the rules and checks them against the governments' calculators. This crate is a port of its
+`specVersion` 5.1.0, which is tag `v5.1.0`.
+
+The published formulas decide every amount. Each agency also has a calculator, and the calculators sometimes return
+something else. The crate does not follow them.
 
 ## Tests
 
-The cases are not in the crate. Point the tests at them:
+The test cases live in lean-payroll-ca, not in this crate. Point the tests at them.
 
 ```sh
 PAYROLL_SPEC_VECTORS_DIR=../lean-payroll-ca/vectors cargo test
 ```
 
-That folder is the default. The tests run every per-pay case, 6,845 of them, and check that each of the 101 requests in
-`errors.jsonl` is refused.
+That folder is the default, so a checkout beside this one needs no setting. The tests run 6,845 cases and have to match
+every amount. They also check that each of 101 bad requests is refused.
 
-To compare random requests with the Lean oracle, build it in lean-payroll-ca (`lake build oracle`) and run:
+A second test compares random requests with the Lean oracle. Build the oracle in lean-payroll-ca with
+`lake build oracle`, then run this.
 
 ```sh
 PAYROLL_ORACLE=../lean-payroll-ca/.lake/build/bin/oracle cargo test --release --test differential -- --nocapture
@@ -97,7 +105,20 @@ python3 scripts/sync_spec.py ../lean-payroll-ca
 python3 scripts/field_reference.py ../lean-payroll-ca
 ```
 
-The first writes `src/data/amounts.rs` from `vectors/amounts.json` and updates `spec-lock.json`. The second writes
-`docs/field-reference.md` and the `Spec:` name in each field's doc comment, and stops if the spec has a field that this
-crate does not. Then port the changed rules from
-the Lean source, one file of `TaxLean/Rules/` to one module of `src/rules/`, and run the tests.
+The first script writes `src/data/amounts.rs` from `vectors/amounts.json` and updates `spec-lock.json`.
+
+The second writes `docs/field-reference.md` and the `Spec:` name in each field's doc comment. It stops if the spec has
+a field that this crate lacks.
+
+After that, port the changed rules from the Lean source and run the tests. Each file of `TaxLean/Rules/` has one module
+in `src/rules/`.
+
+## Writing the documents
+
+Check the pages with [Vale](https://vale.sh) before you commit.
+
+```sh
+vale README.md docs/guide.md docs/limits.md docs/quebec.md
+```
+
+Keep sentences under 25 words. Say one thing per sentence, and say it plainly.
