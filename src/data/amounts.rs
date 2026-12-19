@@ -7,7 +7,7 @@ use crate::params::*;
 use crate::rules::payroll_tax::{Amounts, Flat, Notch, Ontario};
 
 /// The `specVersion` of the amounts.
-pub const SPEC_VERSION: &str = "5.1.1";
+pub const SPEC_VERSION: &str = "5.1.2";
 
 /// The rate of the payroll tax of the Northwest Territories and Nunavut, in basis points.
 pub const TERRITORIAL_RATE: i64 = 200;

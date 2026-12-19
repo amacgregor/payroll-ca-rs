@@ -2,6 +2,29 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## 0.2.1 - 2026-12-19
+
+For `specVersion` 5.1.2 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v5.1.2`). No amount
+changes.
+
+### Changed
+
+- The tests run the 96 new cases of `specVersion` 5.1.2. They check the rounding of the labour-sponsored fund credits
+  and of Quebec's 7% threshold for pay that varies.
+- The random comparison with the Lean oracle now sends mostly valid requests, more of them for Quebec, and some within
+  a cent or so of the places where the rules change.
+
+### Waiting on a publisher
+
+- **An edition for July 2027.** The CRA and Revenu Québec publish one if rates change in July. Until then, pay dates
+  from July to December 2027 use the January 2027 amounts.
+- **The RL-1 summary for 2027.** Revenu Québec publishes its guide near the end of 2027. Until then, `Rl1Summary`
+  refuses 2027. Slips and the CRA's review accept it.
+- **Claim amounts by formula with a bonus.** T4127 does not say which income sets the claim amounts. The CRA has given
+  no date. The request is refused.
+- **Amounts for 2028.** The CRA and Revenu Québec publish them near the end of 2027. Until then,
+  `Edition::for_date` returns `None` for 2028.
+
 ## 0.2.0 - 2026-12-19
 
 For `specVersion` 5.1.1 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v5.1.1`).

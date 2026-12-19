@@ -1,6 +1,6 @@
 [package]
 name = "payroll-ca"
-version = "0.2.0"
+version = "0.2.1"
 edition = "2021"
 rust-version = "1.75"
 description = "Canadian payroll deductions and year-end slips by the published formulas of T4127 and TP-1015.F, in integer cents"

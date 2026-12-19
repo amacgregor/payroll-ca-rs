@@ -148,7 +148,7 @@ For some rules it could not. The calculator has no such field, or no longer offe
 
 ## How it is tested
 
-The crate runs every case of lean-payroll-ca and has to match every amount. That is 6,845 cases for one pay and 2,678
+The crate runs every case of lean-payroll-ca and has to match every amount. That is 6,941 cases for one pay and 2,678
 for the work after the year. It also has to refuse each of that project's 289 bad requests.
 
 A second test makes up random requests and sends each one to the Lean oracle and to the crate. The two have to

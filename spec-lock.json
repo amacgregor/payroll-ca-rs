@@ -1,6 +1,6 @@
 {
-  "specVersion": "5.1.1",
-  "tag": "v5.1.1",
-  "commit": "796b77f9b3fac6966778bc961b1cce2970b8527c",
+  "specVersion": "5.1.2",
+  "tag": "v5.1.2",
+  "commit": "688d31821d9a5cedc26f5a8a7355f87d1bc1e068",
   "source": "https://github.com/amacgregor/lean-payroll-ca"
 }

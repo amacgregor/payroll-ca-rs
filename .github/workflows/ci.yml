@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  SPEC_TAG: v5.1.1
+  SPEC_TAG: v5.1.2
 
 jobs:
   test:
