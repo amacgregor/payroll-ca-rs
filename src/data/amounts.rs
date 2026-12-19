@@ -4,9 +4,10 @@
 //! The amounts of every edition on file.
 
 use crate::params::*;
+use crate::rules::payroll_tax::{Amounts, Flat, Notch, Ontario};
 
 /// The `specVersion` of the amounts.
-pub const SPEC_VERSION: &str = "5.1.0";
+pub const SPEC_VERSION: &str = "5.1.1";
 
 /// The rate of the payroll tax of the Northwest Territories and Nunavut, in basis points.
 pub const TERRITORIAL_RATE: i64 = 200;
@@ -1315,5 +1316,106 @@ pub static WORKERS_COMP: [(i32, [i64; 12], i64); 4] = [
         2027,
         [11_450_000, 13_080_000, 17_802_000, 8_820_000, 8_280_000, 8_330_000, 11_690_000, 12_080_000, 12_670_000, 9_310_000, 11_247_700, 11_158_000],
         10_600_000,
+    ),
+];
+
+/// The yearly payroll taxes on employers, for each year on file. Money is in cents, and rates are in
+/// thousandths of a percent.
+pub(crate) static PAYROLL_TAXES: [(i32, Amounts); 4] = [
+    (
+        2024,
+        Amounts {
+            on: Ontario {
+                exemption: 100_000_000,
+                limit: 500_000_000,
+                tiers: &[
+                    (20_000_000, 980),
+                    (23_000_000, 1_101),
+                    (26_000_000, 1_223),
+                    (29_000_000, 1_344),
+                    (32_000_000, 1_465),
+                    (35_000_000, 1_586),
+                    (38_000_000, 1_708),
+                    (40_000_000, 1_829),
+                ],
+                rate: 1_950,
+            },
+            bc: Notch { exemption: 100_000_000, top: 150_000_000, notch_rate: 5_850, rate: 1_950 },
+            bc_charity: Notch { exemption: 150_000_000, top: 450_000_000, notch_rate: 2_925, rate: 1_950 },
+            mb: Notch { exemption: 225_000_000, top: 450_000_000, notch_rate: 4_300, rate: 2_150 },
+            nl: Flat { exemption: 200_000_000, rate: 2_000 },
+        },
+    ),
+    (
+        2025,
+        Amounts {
+            on: Ontario {
+                exemption: 100_000_000,
+                limit: 500_000_000,
+                tiers: &[
+                    (20_000_000, 980),
+                    (23_000_000, 1_101),
+                    (26_000_000, 1_223),
+                    (29_000_000, 1_344),
+                    (32_000_000, 1_465),
+                    (35_000_000, 1_586),
+                    (38_000_000, 1_708),
+                    (40_000_000, 1_829),
+                ],
+                rate: 1_950,
+            },
+            bc: Notch { exemption: 100_000_000, top: 150_000_000, notch_rate: 5_850, rate: 1_950 },
+            bc_charity: Notch { exemption: 150_000_000, top: 450_000_000, notch_rate: 2_925, rate: 1_950 },
+            mb: Notch { exemption: 225_000_000, top: 450_000_000, notch_rate: 4_300, rate: 2_150 },
+            nl: Flat { exemption: 200_000_000, rate: 2_000 },
+        },
+    ),
+    (
+        2026,
+        Amounts {
+            on: Ontario {
+                exemption: 100_000_000,
+                limit: 500_000_000,
+                tiers: &[
+                    (20_000_000, 980),
+                    (23_000_000, 1_101),
+                    (26_000_000, 1_223),
+                    (29_000_000, 1_344),
+                    (32_000_000, 1_465),
+                    (35_000_000, 1_586),
+                    (38_000_000, 1_708),
+                    (40_000_000, 1_829),
+                ],
+                rate: 1_950,
+            },
+            bc: Notch { exemption: 100_000_000, top: 150_000_000, notch_rate: 5_850, rate: 1_950 },
+            bc_charity: Notch { exemption: 150_000_000, top: 450_000_000, notch_rate: 2_925, rate: 1_950 },
+            mb: Notch { exemption: 250_000_000, top: 500_000_000, notch_rate: 4_300, rate: 2_150 },
+            nl: Flat { exemption: 200_000_000, rate: 2_000 },
+        },
+    ),
+    (
+        2027,
+        Amounts {
+            on: Ontario {
+                exemption: 100_000_000,
+                limit: 500_000_000,
+                tiers: &[
+                    (20_000_000, 980),
+                    (23_000_000, 1_101),
+                    (26_000_000, 1_223),
+                    (29_000_000, 1_344),
+                    (32_000_000, 1_465),
+                    (35_000_000, 1_586),
+                    (38_000_000, 1_708),
+                    (40_000_000, 1_829),
+                ],
+                rate: 1_950,
+            },
+            bc: Notch { exemption: 100_000_000, top: 150_000_000, notch_rate: 5_850, rate: 1_950 },
+            bc_charity: Notch { exemption: 150_000_000, top: 450_000_000, notch_rate: 2_925, rate: 1_950 },
+            mb: Notch { exemption: 250_000_000, top: 500_000_000, notch_rate: 4_300, rate: 2_150 },
+            nl: Flat { exemption: 200_000_000, rate: 2_000 },
+        },
     ),
 ];

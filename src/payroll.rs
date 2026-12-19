@@ -433,6 +433,118 @@ pub enum Error {
     LumpDeductions,
     /// `quebec.periods_left` is not from 1 to `pay_periods`.
     PeriodsLeft,
+    // -- review: variants --
+    /// No edition on file for the calendar year of a slip or a summary.
+    NoEdition,
+    /// Pensionable earnings with `pensionable_months` of 0, or with `pensionable_pays` of 0.
+    PensionableEarnings,
+    /// `pay_periods` and `pensionable_pays` of a review are given together, and are needed for pensionable earnings
+    /// with fewer than 12 `pensionable_months`.
+    PensionablePays,
+    /// The field is for CPP, which the review of a slip for Quebec does not have. The name is the field.
+    NotInQuebec(&'static str),
+    // -- review: end --
+    // -- slips: variants --
+    /// A year with no pays.
+    NoPays,
+    /// The number is not a code under "Other information" of the T4 slip.
+    UnknownCode(u32),
+    /// The amount of this "Other information" code is more than what it is part of or over its maximum, or the
+    /// code is not for this year or province.
+    Code(u32),
+    /// This "Other information" code is for a worker who is not an employee, and not for the year's `employment_code`.
+    CodeNotForWork(u32),
+    /// A worker who is not an employee has `employment_income`: box 14 is blank, and the income is in `other_information`.
+    WorkIncome,
+    /// CPP or pensionable pay for a self-employed driver, barber, hairdresser or fisher.
+    WorkCpp,
+    /// `days_worked` is not from 0 to 7, has `insurable_pay` with it, or is not for a driver, barber or hairdresser.
+    DaysWorked,
+    /// A `catch` for a worker who is not a fisher, or its `share` is over 10000.
+    Catch,
+    /// A pay outside Canada without the `employment_code` for work abroad, a pay in Canada with it, or pays in more than one country.
+    Abroad,
+    /// The field is for a pay in Quebec only. The name is the field.
+    QuebecOnlyField(&'static str),
+    /// The name is not one of the RL-1 slip's boxes, kinds of box O or codes. The name is the field of the pay.
+    UnknownName(&'static str),
+    /// `dental_benefits_code` is not from 1 to 5.
+    Dental,
+    /// The offsets of the defined benefit plans add up to more than $600.
+    PlanOffsets,
+    /// `compensation` without `plans`.
+    Compensation,
+    /// An amount of the RL-1 slip is more than what it is part of. The name is the box or code: `R`, `A`, `A-1`,
+    /// `D` or `211`.
+    Rl1Amount(&'static str),
+    /// For a worker who is not an employee, the RL-1 slip has only fees (RD) and commissions (RM) in box O. It
+    /// needs them if Quebec income tax was withheld, and a placement agency's worker has no rule.
+    Rl1Work,
+    // -- slips: end --
+    // -- summary: variants --
+    /// `pension_adjustment` is not in whole dollars.
+    PensionAdjustment,
+    /// The RL-1 summary is for 2024 to 2026 only.
+    Rl1SummaryYear,
+    /// `labour_standards_type` is not from 1 to 4, or the year is not 2024.
+    LabourStandardsType,
+    /// `labour_standards_pay` is missing. It is zero for an employer that owes no contribution.
+    LabourStandardsPay,
+    /// `investment_project_pay` is more than the pay that the health services fund is on, or is with `health_fund_relief`.
+    InvestmentProject,
+    // -- summary: end --
+    // -- payroll_tax: variants --
+    /// No payroll tax amounts on file for the `year`.
+    PayrollTaxYear,
+    /// The province has no yearly payroll tax on employers.
+    NoPayrollTax,
+    /// `days_in_province` is not from 1 to the days in the year.
+    PayrollTaxDays,
+    /// `group.payroll` is less than `payroll`.
+    GroupPayroll,
+    /// `group.exemption_share` is more than the exemption.
+    ExemptionShare,
+    /// A charity with a `group`: a charity is not counted with associated employers.
+    CharityInGroup,
+    /// `group_days` without a `group`, not from 1 to the days in the year, or less than `days_in_province`.
+    GroupDays,
+    /// `exemption_eligible` is false outside Ontario.
+    IneligibleOutsideOntario,
+    /// `charity` for a payroll tax outside Ontario and British Columbia.
+    PayrollTaxCharity,
+    /// A `group` in Manitoba, which counts associated employers as one: give their payroll together.
+    ManitobaGroup,
+    /// `days_in_province` or `group_days` in Newfoundland and Labrador, where the Act does not divide the exemption by days.
+    NewfoundlandDays,
+    /// `days` of a territorial year: `employed` is under 1, or `worked` is not from 0 to `employed`.
+    TerritoryDays,
+    /// `outside` of a territorial year is true, and `days` is not given.
+    OutsideNeedsDays,
+    // -- payroll_tax: end --
+    // -- clergy: variants --
+    /// `months` of a clergy residence is over 12.
+    ResidenceMonths,
+    /// `provided_benefit` is more than `income`, which it is part of.
+    ProvidedBenefit,
+    // -- clergy: end --
+    // -- pension: variants --
+    /// No pension limit on file for the `year` of a past service event.
+    PensionLimitYear,
+    /// A past service event with no past years.
+    NoPastYears,
+    /// A past year before 1995, or after the year of the event.
+    PastYear,
+    /// A past year is given twice.
+    PastYearTwice,
+    /// An amount that belongs to another method. The name is the field, such as `benefits_paid`.
+    NotForMethod(&'static str),
+    /// An amount that is only for CRA's certification, without `unused_room`. The name is the field.
+    NeedsUnusedRoom(&'static str),
+    /// An individual pension plan without an amount that it needs. The name is the field, such as `age`.
+    IndividualPlanNeeds(&'static str),
+    /// `age` for an individual pension plan is under 19.
+    IndividualPlanAge,
+    // -- pension: end --
 }
 
 impl fmt::Display for Error {
@@ -461,6 +573,95 @@ impl fmt::Display for Error {
             Error::LumpSum => f.write_str("the lump sum must be positive"),
             Error::LumpDeductions => f.write_str("the lump sum's deductions must not be more than the lump sum less the CPP, EI and tax on it"),
             Error::PeriodsLeft => f.write_str("quebec.periods_left must be from 1 to pay_periods"),
+            // -- review: messages --
+            Error::NoEdition => f.write_str("no edition on file for that year"),
+            Error::PensionableEarnings => f.write_str("with no pensionable months or no pensionable pays, pensionable earnings must be 0"),
+            Error::PensionablePays => {
+                f.write_str("pay_periods and pensionable_pays are given together; with fewer than 12 pensionable months, give them")
+            }
+            Error::NotInQuebec(k) => write!(f, "{k} is for CPP, which Quebec does not have"),
+            // -- review: end --
+            // -- slips: messages --
+            Error::NoPays => f.write_str("pays must not be empty"),
+            Error::UnknownCode(c) => write!(f, "{c} is not a code under \"Other information\""),
+            Error::Code(c) => match c {
+                33 => f.write_str("code 33 is part of code 32"),
+                38 => f.write_str("codes 39 and 41 are part of code 38"),
+                74 => f.write_str("codes 74 and 75 are part of box 20, so pension_contributions must include them"),
+                87 => f.write_str("code 87 is at most $1,000"),
+                90 => f.write_str("codes 91 and 92 are part of code 90, which is part of box 14; they are for 2024 and 2025 only"),
+                96 => f.write_str(
+                    "code 96 is part of box 14 or code 71; it is for 2026 to 2030 only, and not for British Columbia, Newfoundland and \
+                     Labrador or the Northwest Territories",
+                ),
+                _ => write!(f, "code {c} is part of box 14, so employment_income must include it"),
+            },
+            Error::CodeNotForWork(c) => write!(f, "code {c} is for self-employed workers, and not for this work"),
+            Error::WorkIncome => {
+                f.write_str("for a worker who is not an employee, box 14 is blank: give the income in other_information, and employment_income as 0")
+            }
+            Error::WorkCpp => f.write_str("CPP is not withheld for a self-employed driver, barber, hairdresser or fisher"),
+            Error::DaysWorked => f.write_str("days_worked must be from 0 to 7, without insurable_pay, and is for a driver, barber or hairdresser"),
+            Error::Catch => f.write_str("a catch is for a fisher, and its share is at most 10000"),
+            Error::Abroad => {
+                f.write_str("with work abroad, every pay is in the United States or every pay is in another country; without it, none is")
+            }
+            Error::QuebecOnlyField(k) => write!(f, "{k} is for Quebec only"),
+            Error::UnknownName(k) => write!(f, "unknown name in {k}"),
+            Error::Dental => f.write_str("dental_benefits_code must be from 1 to 5"),
+            Error::PlanOffsets => f.write_str("the offsets of the plans add up to more than $600"),
+            Error::Compensation => f.write_str("compensation is for plans"),
+            Error::Rl1Amount(k) => f.write_str(match *k {
+                "R" => "box R is code R-1 with any retiring allowance (RJ) and wage loss benefits (RN) on a reserve",
+                "A" => "boxes J, K, L, M, P, S, T, V and W are part of box A, so quebec_income must include them",
+                "A-1" => "codes A-1 and A-2 are part of box A",
+                "D" => "codes D-1 to D-3 are part of box D, so pension_contributions must include them",
+                _ => "code 211 is for a slip with only benefits in box A, and is the same amount",
+            }),
+            Error::Rl1Work => f.write_str(
+                "for a worker who is not an employee, box O has only RD and RM, and has the income if Quebec tax was withheld; the RL-1 guide \
+                 doesn't say how to report a placement agency's worker",
+            ),
+            // -- slips: end --
+            // -- summary: messages --
+            Error::PensionAdjustment => f.write_str("pension_adjustment is in whole dollars"),
+            Error::Rl1SummaryYear => f.write_str("the RL-1 summary is for 2024 to 2026 only"),
+            Error::LabourStandardsType => f.write_str("labour_standards_type must be from 1 to 4, and is for 2024 only"),
+            Error::LabourStandardsPay => f.write_str("labour_standards_pay is needed, 0 for an employer that owes none"),
+            Error::InvestmentProject => f.write_str(
+                "investment_project_pay is part of the pay for the health services fund; with health_fund_relief too, the guide says to \
+                 contact Revenu Québec",
+            ),
+            // -- summary: end --
+            // -- payroll_tax: messages --
+            Error::PayrollTaxYear => f.write_str("no payroll tax amounts on file for that year"),
+            Error::NoPayrollTax => f.write_str("no payroll tax on employers in that province"),
+            Error::PayrollTaxDays => f.write_str("days_in_province must be from 1 to the days in the year"),
+            Error::GroupPayroll => f.write_str("group.payroll must not be less than payroll"),
+            Error::ExemptionShare => f.write_str("group.exemption_share must not be more than the exemption"),
+            Error::CharityInGroup => f.write_str("a charity is not counted with associated employers"),
+            Error::GroupDays => f.write_str("group_days is for associated employers, from days_in_province to the days in the year"),
+            Error::IneligibleOutsideOntario => f.write_str("exemption_eligible is for Ontario only"),
+            Error::PayrollTaxCharity => f.write_str("charity is for Ontario and British Columbia only"),
+            Error::ManitobaGroup => f.write_str("Manitoba counts associated employers as one: give their payroll together"),
+            Error::NewfoundlandDays => f.write_str("the Act does not divide Newfoundland and Labrador's exemption by days"),
+            Error::TerritoryDays => f.write_str("employed must be at least 1, and worked from 0 to employed"),
+            Error::OutsideNeedsDays => f.write_str("outside needs days"),
+            // -- payroll_tax: end --
+            // -- clergy: messages --
+            Error::ResidenceMonths => f.write_str("months must be from 0 to 12"),
+            Error::ProvidedBenefit => f.write_str("provided_benefit is part of income, and must not be more"),
+            // -- clergy: end --
+            // -- pension: messages --
+            Error::PensionLimitYear => f.write_str("no pension limit on file for that year"),
+            Error::NoPastYears => f.write_str("years must not be empty"),
+            Error::PastYear => f.write_str("a past year must be from 1995 to the year of the event"),
+            Error::PastYearTwice => f.write_str("a past year is given twice"),
+            Error::NotForMethod(k) => write!(f, "{k} is not for that method"),
+            Error::NeedsUnusedRoom(k) => write!(f, "{k} needs unused_room"),
+            Error::IndividualPlanNeeds(k) => write!(f, "an individual pension plan needs {k}"),
+            Error::IndividualPlanAge => f.write_str("age must be 19 or more"),
+            // -- pension: end --
         }
     }
 }

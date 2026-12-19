@@ -1,4 +1,5 @@
 //! Canadian payroll deductions. You give it one pay. It tells you what to withhold and what the employer owes.
+//! After the year, it fills in the T4 and RL-1 slips.
 //!
 //! The crate follows the published formulas of the Canada Revenue Agency (guide T4127) and Revenu Québec
 //! (guide TP-1015.F). It covers every province and territory, for pay dates from January 2024 to December 2027.
@@ -40,6 +41,19 @@
 //! The builder also handles bonuses, retroactive increases, commissions and pay that changes from one period to
 //! the next. [`RequestBuilder`] lists everything that a request can have.
 //!
+//! # After the year
+//!
+//! Keep the request and the result of each pay. The year-end modules take it from there.
+//!
+//! | Module | What it does |
+//! |---|---|
+//! | [`slips`] | T4 and RL-1 slips for one employee's year |
+//! | [`review`] | The CRA's yearly review of the CPP and EI on a slip |
+//! | [`summary`] | The T4 Summary and the RL-1 summary |
+//! | [`payroll_tax`] | Yearly payroll taxes on employers, and the territorial payroll tax for a year |
+//! | [`clergy`] | The clergy residence deduction |
+//! | [`pension`] | Past service pension adjustments |
+//!
 //! # Where to go next
 //!
 //! | Page | Read it for |
@@ -61,10 +75,16 @@
 
 mod arith;
 mod builder;
+pub mod clergy;
 pub mod data;
 mod params;
 mod payroll;
+pub mod payroll_tax;
+pub mod pension;
+pub mod review;
 mod rules;
+pub mod slips;
+pub mod summary;
 
 pub use arith::round_div;
 pub use builder::RequestBuilder;

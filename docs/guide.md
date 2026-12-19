@@ -3,7 +3,7 @@
 Every example on this page runs as a test, so the amounts are real. Money is in cents. The pay date is in March 2027,
 which uses the January 2027 edition.
 
-You always start the same way. Find the edition for the pay date, then build a request.
+For one pay, you always start the same way. Find the edition for the pay date, then build a request.
 
 ```
 use payroll_ca::{Edition, Place, Province, Request};
@@ -179,6 +179,185 @@ assert_eq!(request, Request::salary(Place::Other(Province::ON), 26, 250_000).uni
 let pay = calculate(edition, &request)?;
 # Ok::<(), payroll_ca::Error>(())
 ```
+
+## After the year
+
+The sections above are for one pay. The rest of this page is for the work that comes after the last pay of the
+year. Each kind of work has its own module.
+
+### T4 and RL-1 slips
+
+Keep the request and the result of every pay. At the end of the year, hand them to `slips::Year`.
+
+```
+use payroll_ca::slips::{Year, YearPay};
+use payroll_ca::{calculate, Edition, Place, Province, Request};
+
+let edition = Edition::for_date(2027, 3, 12).unwrap();
+let mut year = Year::new(2027, 26);
+let (mut earned, mut cpp, mut ei) = (0, 0, 0);
+
+// 26 pays of $2,500.00 in Ontario.
+for _ in 0..26 {
+    let request = Request::salary(Place::Other(Province::ON), 26, 250_000)
+        .pensionable_ytd(earned)
+        .cpp_ytd(cpp)
+        .ei_ytd(ei)
+        .build();
+    let pay = calculate(edition, &request).expect("refused");
+    earned += 250_000;
+    cpp += pay.cpp;
+    ei += pay.ei;
+    year.add(YearPay::from_pay(&request, &pay));
+}
+
+let out = year.slips().expect("refused");
+let t4 = &out.t4[0];
+assert_eq!(t4.employment_income, Some(6_500_000)); // box 14
+assert_eq!(t4.cpp, Some(353_626)); // box 16
+assert_eq!(t4.ei, Some(106_600)); // box 18
+assert_eq!(t4.income_tax, Some(952_328)); // box 22
+assert!(out.rl1.is_none()); // no pay in Quebec
+```
+
+You get one T4 for each province that the employee worked in. `out.rl1` has the RL-1 slip when there was a pay in
+Quebec.
+
+`YearPay::from_pay` copies what a pay holds. It cannot know everything that a slip needs.
+
+* It has no "Other information" codes. Add each one with `code`, such as `code(40, amount)` for a taxable benefit.
+* Its `pension_contributions` is the deduction from the pay, which can include RRSP contributions. Box 20 is for a
+  registered pension plan only, so set the field yourself if the two differ.
+* For pay that varies outside Quebec, the tax is one amount, and all of it goes to `federal_tax`.
+
+You can also build a `YearPay` yourself with `YearPay::new`, when the year's pays come from another system.
+
+### The CRA's yearly review
+
+Each year the CRA checks the CPP and EI on every T4 slip. `out.review` has the same check for the slips above.
+
+```
+use payroll_ca::review::Slip;
+use payroll_ca::{Place, Province};
+
+// A slip with $65,000.00 of earnings, $3,000.00 of CPP and $1,000.00 of EI.
+let r = Slip::new(2027, Place::Other(Province::ON))
+    .pensionable_earnings(6_500_000)
+    .cpp(300_000)
+    .insurable_earnings(6_500_000)
+    .ei(100_000)
+    .review()
+    .expect("refused");
+
+assert_eq!(r.cpp_required, Some(353_625));
+assert_eq!(r.cpp_short, Some(53_625));
+assert_eq!(r.ei_short, 6_600);
+assert_eq!(r.owed, 123_090); // the employee's part and the employer's
+```
+
+A correct year can still come out a few cents short or over. Each pay rounds to the cent, and the review works on
+the whole year at once. In the slips example above, the review finds 1 cent of CPP over. Expect differences of that
+size, and don't treat them as mistakes.
+
+### The T4 Summary and the RL-1 summary
+
+Give the totals of the slips. The result has the employer's share and what is still owed.
+
+```
+use payroll_ca::summary::T4Summary;
+
+let s = T4Summary::new(2027)
+    .employment_income(65_000_000)
+    .cpp(3_500_000)
+    .ei(1_066_000)
+    .income_tax(9_000_000)
+    .paid(18_000_000)
+    .calculate()
+    .expect("refused");
+
+assert_eq!(s.employer_cpp, 3_500_000);
+assert_eq!(s.employer_ei, 1_492_400);
+assert_eq!(s.total_due, 18_558_400); // line 80
+assert_eq!(s.balance, Some(558_400)); // line 86
+```
+
+The RL-1 summary also works out the health services fund, the contribution for labour standards and the workforce
+skills fund. It covers 2024 to 2026. Revenu Québec has not published the guide for 2027, so that year is refused.
+
+```
+use payroll_ca::summary::Rl1Summary;
+
+// $650,000.00 on the RL-1 slips, which is also the employer's total payroll.
+let q = Rl1Summary::new(2026, 65_000_000, 65_000_000).labour_standards_pay(65_000_000).calculate().expect("refused");
+
+assert_eq!(q.health_fund_rate, 165); // 1.65%
+assert_eq!(q.health_fund, 1_072_500);
+assert_eq!(q.labour_standards, 39_000);
+assert_eq!(q.balance, 1_111_500);
+```
+
+### Yearly payroll taxes on employers
+
+British Columbia, Manitoba, Newfoundland and Labrador, and Ontario tax an employer's payroll for the year. Quebec's
+health services fund is with each pay, and in the RL-1 summary.
+
+```
+use payroll_ca::payroll_tax::Employer;
+use payroll_ca::Province;
+
+// A payroll of $1,500,000.00 in Ontario.
+let t = Employer::new(2027, Province::ON, 150_000_000).calculate().expect("refused");
+
+assert_eq!(t.exemption, 100_000_000);
+assert_eq!(t.taxable, 50_000_000);
+assert_eq!(t.rate, 1_950); // 1.95%
+assert_eq!(t.tax, 975_000);
+```
+
+The builder also has `charity`, `group` for associated employers, and `days_in_province` for an employer that was in
+the province for part of the year.
+
+The Northwest Territories and Nunavut tax the employee. `calculate` takes that tax from each pay. For an employee who
+works outside the territory too, `TerritorialYear` works out the year.
+
+```
+use payroll_ca::payroll_tax::TerritorialYear;
+
+// $90,000.00 in the year, with 60 of 240 days worked in the territory.
+let t = TerritorialYear::new(9_000_000).days(60, 240).calculate().expect("refused");
+
+assert_eq!(t.taxable, 2_250_000);
+assert_eq!(t.tax, 45_000);
+```
+
+### The clergy residence deduction
+
+This is Part C of form T1223. Take the deduction off the pay before you call `calculate`.
+
+```
+use payroll_ca::clergy::Residence;
+
+// Income of $53,000.00 in 12 months, and a home that costs $18,000.00 with utilities.
+let d = Residence::new(5_300_000, 12).home_cost(1_800_000).calculate().expect("refused");
+
+assert_eq!(d.deduction, 1_766_667);
+assert_eq!(d.taxable, 3_533_333);
+```
+
+### A past service pension adjustment
+
+A pension plan sometimes improves the benefits for years that are already over. Give the benefit earned in each of
+those years, before and after the change.
+
+```
+use payroll_ca::pension::PastService;
+
+// The benefit for 2023 goes from $1,000.00 to $1,500.00.
+let p = PastService::new(2027).year(2023, 100_000, 150_000).calculate().expect("refused");
+
+assert_eq!(p.adjustment, 450_000);
+```
+
 
 [quebec-page]: quebec.md
 [limits-page]: limits.md

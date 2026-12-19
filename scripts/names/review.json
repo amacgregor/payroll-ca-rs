@@ -1,0 +1,27 @@
+{
+  "Slip": [
+    ["year", ["year"], "request"],
+    ["place", ["province"], "request"],
+    ["pensionable_months", ["PM"], "request"],
+    ["pay_periods", ["P"], "request"],
+    ["pensionable_pays", ["n"], "request"],
+    ["cpp", ["box16"], "request"],
+    ["cpp2", ["box16A"], "request"],
+    ["ei", ["box18"], "request"],
+    ["insurable_earnings", ["box24"], "request"],
+    ["pensionable_earnings", ["box26"], "request"],
+    ["ei_multiple", ["ER"], "request"]
+  ],
+  "Review": [
+    ["cpp_required", ["C"], "result"],
+    ["cpp_short", ["shortC"], "result"],
+    ["cpp_over", ["overC"], "result"],
+    ["cpp2_required", ["C2"], "result"],
+    ["cpp2_short", ["shortC2"], "result"],
+    ["cpp2_over", ["overC2"], "result"],
+    ["ei_required", ["EI"], "result"],
+    ["ei_short", ["shortEI"], "result"],
+    ["ei_over", ["overEI"], "result"],
+    ["owed", ["owed"], "result"]
+  ]
+}

@@ -1,6 +1,7 @@
 # payroll-ca
 
 Canadian payroll deductions in Rust. You give it one pay. It tells you what to withhold and what the employer owes.
+After the year, it fills in the T4 and RL-1 slips.
 
 It follows the published formulas of the Canada Revenue Agency (guide T4127) and Revenu Québec (guide TP-1015.F).
 Money is in integer cents. The crate has no dependencies, no floating point and no `unsafe`.
@@ -33,7 +34,18 @@ It handles one pay, in any province or territory, for pay dates from January 202
   Nunavut
 * take-home pay
 
-It does not do year-end slips, the CRA's yearly review of them, or yearly payroll taxes on employers.
+After the year, each kind of work has a module.
+
+| Module | What it does |
+|---|---|
+| `slips` | T4 and RL-1 slips for one employee's year, from the pays you stored |
+| `review` | The CRA's yearly review of the CPP and EI on a slip |
+| `summary` | The T4 Summary, and the RL-1 summary for 2024 to 2026 |
+| `payroll_tax` | Yearly payroll taxes on employers in four provinces, and the territorial payroll tax for a year |
+| `clergy` | The clergy residence deduction of form T1223 |
+| `pension` | Past service pension adjustments |
+
+The crate gives you the amounts. It does not write the files that the CRA or Revenu Québec takes, and it files nothing.
 
 ## Read these first
 
@@ -73,7 +85,7 @@ change.
 
 The rules were first written in Lean 4, in [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca). That project
 proves properties of the rules and checks them against the governments' calculators. This crate is a port of its
-`specVersion` 5.1.0, which is tag `v5.1.0`.
+`specVersion` 5.1.1, which is tag `v5.1.1`.
 
 The published formulas decide every amount. Each agency also has a calculator, and the calculators sometimes return
 something else. The crate does not follow them.
@@ -86,14 +98,15 @@ The test cases live in lean-payroll-ca, not in this crate. Point the tests at th
 PAYROLL_SPEC_VECTORS_DIR=../lean-payroll-ca/vectors cargo test
 ```
 
-That folder is the default, so a checkout beside this one needs no setting. The tests run 6,845 cases and have to match
-every amount. They also check that each of 101 bad requests is refused.
+That folder is the default, so a checkout beside this one needs no setting. The tests run 9,523 cases and have to match
+every amount. They also check that each of 289 bad requests is refused.
 
 A second test compares random requests with the Lean oracle. Build the oracle in lean-payroll-ca with
 `lake build oracle`, then run this.
 
 ```sh
-PAYROLL_ORACLE=../lean-payroll-ca/.lake/build/bin/oracle cargo test --release --test differential -- --nocapture
+PAYROLL_ORACLE=$PWD/../lean-payroll-ca/.lake/build/bin/oracle cargo test --release \
+  --test differential --test differential_year_end --test differential_yearly -- --nocapture
 ```
 
 `PAYROLL_DIFF_CASES` sets the number of requests and `PAYROLL_DIFF_SEED` the seed.

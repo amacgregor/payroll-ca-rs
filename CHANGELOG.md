@@ -2,6 +2,37 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## 0.2.0 - 2026-12-19
+
+For `specVersion` 5.1.1 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v5.1.1`).
+
+### Added
+
+- `slips`: T4 and RL-1 slips for one employee's year. `YearPay::from_pay` takes a pay from `calculate`.
+- `review`: the CRA's yearly review of the CPP and EI on a slip.
+- `summary`: the T4 Summary, and the RL-1 summary for 2024 to 2026.
+- `payroll_tax`: yearly payroll taxes on employers in British Columbia, Manitoba, Newfoundland and Labrador, and
+  Ontario. `TerritorialYear` is the payroll tax of the Northwest Territories and Nunavut for a year.
+- `clergy`: the clergy residence deduction of form T1223.
+- `pension`: past service pension adjustments, and the pension adjustment for box 52.
+- The field reference lists every field of these modules with its name in the spec.
+- Tests that compare random requests with the Lean oracle, for each of these modules.
+
+### Changed
+
+- `Error` has new variants for these modules. It is `non_exhaustive`, so a `match` on it needs a `_` arm.
+
+### Waiting on a publisher
+
+- **An edition for July 2027.** The CRA and Revenu Québec publish one if rates change in July. Until then, pay dates
+  from July to December 2027 use the January 2027 amounts.
+- **The RL-1 summary for 2027.** Revenu Québec publishes its guide near the end of 2027. Until then, `Rl1Summary`
+  refuses 2027. Slips and the CRA's review accept it.
+- **Claim amounts by formula with a bonus.** T4127 does not say which income sets the claim amounts. The CRA has given
+  no date. The request is refused.
+- **Amounts for 2028.** The CRA and Revenu Québec publish them near the end of 2027. Until then,
+  `Edition::for_date` returns `None` for 2028.
+
 ## 0.1.1 - 2026-12-19
 
 ### Fixed

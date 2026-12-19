@@ -7,18 +7,29 @@ not a payroll professional, and nothing here is advice on tax law.
 
 ## What it covers
 
-It works out one pay at a time, in every province and territory.
+It works out one pay at a time, in every province and territory. It also does the work after the year: T4 and RL-1
+slips, their summaries, the CRA's yearly review, yearly payroll taxes, the clergy residence deduction and past service
+pension adjustments.
 
 Pay dates run from January 1, 2024 to December 31, 2027. Outside that range `Edition::for_date` returns `None`.
 Don't borrow another year's amounts when that happens.
-
-No edition for July 2027 exists yet. Pay dates from July to December 2027 use the January 2027 amounts. If the CRA
-publishes a July edition, a later version of this crate has to add it. Check for one before you run those pays.
 
 The date lookup does not check that the day exists. February 30 gets the edition for February.
 
 The crate keeps nothing between calls. It has no record of the last pay, so you tell it what the year has held so
 far.
+
+## Waiting on a publisher
+
+Some rules do not exist yet, because a government has not published them. Every release of this crate lists them in
+its notes. These are the ones today.
+
+| What is missing | Who publishes it | What the crate does until then |
+|---|---|---|
+| An edition for July 2027 | The CRA and Revenu Québec, if rates change in July | Pay dates from July to December 2027 use the January 2027 amounts. Check for a newer version before you run those pays |
+| The RL-1 summary for 2027 | Revenu Québec, near the end of 2027 | `Rl1Summary` refuses 2027. Slips and the CRA's review accept it |
+| Which income sets the claim amounts when `claims_by_formula` meets a bonus | The CRA. No date | The request is refused |
+| Amounts for 2028 | The CRA and Revenu Québec, near the end of 2027 | `Edition::for_date` returns `None` |
 
 ## What you decide
 
@@ -42,17 +53,9 @@ whether the exemption for agriculture, forestry and fishing applies.
 In the Northwest Territories and Nunavut the employee pays a 2% payroll tax. For an employee who works both inside
 and outside, set `territorial_pay` to the part of the pay that the tax is on.
 
-For clergy, take the residence deduction off before you call the crate.
+For clergy, take the residence deduction off before you call `calculate`. `clergy::Residence` works it out.
 
 ## What it does not do
-
-* Year-end work. That means T4 and RL-1 slips, their summaries, and the CRA's yearly review of slips.
-* Yearly payroll taxes on employers, such as Ontario's Employer Health Tax.
-* Pension adjustments and past service adjustments.
-
-lean-payroll-ca, the project that the rules come from, has all three. This crate does not have them yet.
-
-The crate also leaves these out.
 
 * Employees outside every province and territory. `Place` has the ten provinces and the three territories.
 * Employees in Quebec who work abroad and stay in the QPP.
@@ -60,6 +63,23 @@ The crate also leaves these out.
 * A second job. Each request is one employer's pay, and the crate knows nothing about what another employer withheld.
 * The steps of the calculation. You get what to withhold and what to remit. You don't get T4127's factors, such as
   `A`, `K2` and `T1`. The oracle in lean-payroll-ca reports those.
+
+## After the year
+
+The year-end modules have limits of their own.
+
+A correct year can still show a few cents short or over in the CRA's review. Each pay rounds to the cent, and the
+review works on the whole year at once. In one test, 52 correct pays in Saskatchewan came out 26 cents short on EI.
+Treat a difference of that size as normal.
+
+`YearPay::from_pay` copies a pay into the year. It cannot supply "Other information" codes, so add those yourself.
+Its pension figure is the deduction from the pay, which can include RRSP contributions that do not belong in box 20.
+
+The slips are the amounts for each box. The crate does not write the XML file that the CRA or Revenu Québec takes,
+and it does not file anything.
+
+The yearly payroll taxes cover British Columbia, Manitoba, Newfoundland and Labrador, and Ontario, from 2024 to 2027.
+The pension limits cover the same years.
 
 ## What it refuses
 
@@ -128,11 +148,12 @@ For some rules it could not. The calculator has no such field, or no longer offe
 
 ## How it is tested
 
-The crate runs the 6,845 per-pay cases of lean-payroll-ca and has to match every amount. It also has to refuse each
-of that project's 101 bad requests.
+The crate runs every case of lean-payroll-ca and has to match every amount. That is 6,845 cases for one pay and 2,678
+for the work after the year. It also has to refuse each of that project's 289 bad requests.
 
 A second test makes up random requests and sends each one to the Lean oracle and to the crate. The two have to
-agree. It has run on 720,000 requests with no difference.
+agree. It has run on more than 800,000 requests for one pay, and as many for the work after the year, with no
+difference.
 
 Those random requests go up to $300,000 for one pay. Larger amounts are untested. The arithmetic is 64-bit and is not
 checked for overflow, so an amount far beyond any real pay can panic or give a wrong result.

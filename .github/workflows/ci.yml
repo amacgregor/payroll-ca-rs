@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 env:
-  SPEC_TAG: v5.1.0
+  SPEC_TAG: v5.1.1
 
 jobs:
   test:
@@ -58,7 +58,7 @@ jobs:
           curl -sSfL -o "$RUNNER_TEMP/elan-init.sh" https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh
           sh "$RUNNER_TEMP/elan-init.sh" -y --default-toolchain none
           "$HOME/.elan/bin/lake" build oracle
-      - run: cargo test --release --test differential -- --nocapture
+      - run: cargo test --release --test differential --test differential_year_end --test differential_yearly -- --nocapture
         env:
           PAYROLL_SPEC_VECTORS_DIR: ${{ github.workspace }}/spec/vectors
           PAYROLL_ORACLE: ${{ github.workspace }}/spec/.lake/build/bin/oracle

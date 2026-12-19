@@ -1,9 +1,9 @@
 [package]
 name = "payroll-ca"
-version = "0.1.1"
+version = "0.2.0"
 edition = "2021"
 rust-version = "1.75"
-description = "Canadian payroll deductions by the published formulas of T4127 and TP-1015.F, in integer cents"
+description = "Canadian payroll deductions and year-end slips by the published formulas of T4127 and TP-1015.F, in integer cents"
 license = "MIT"
 documentation = "https://docs.rs/payroll-ca"
 repository = "https://github.com/amacgregor/payroll-ca-rs"

@@ -195,6 +195,88 @@ def fill(m):
     return ", ".join(f"`{n.strip()}`" for n in names.split(",")) if names else "set the field"
 
 
+text = re.sub(r"BUILDER:(\w+)\.(\w+)", fill, text)
+
+# The year-end and yearly surfaces. `scripts/names/<module>.json` pairs each public field with its names in the
+# spec: struct -> [[field, [the spec's names], "request" or "result"]]. What each field is comes from its doc comment.
+SURFACES = [
+    ("slips", "T4 and RL-1 slips", ["t4-request"], "src/slips.rs src/rules/pension.rs"),
+    ("review", "The CRA's yearly review", ["pier-request"], "src/review.rs"),
+    ("summary", "The T4 Summary and the RL-1 summary", ["t4-summary-request", "rl1-summary-request"], "src/summary.rs"),
+    ("payroll_tax", "Yearly payroll taxes on employers", ["payroll-tax-request", "territorial-request"], "src/payroll_tax.rs"),
+    ("clergy", "The clergy residence deduction", ["clergy-request"], "src/clergy.rs"),
+    ("pension", "Past service pension adjustments", ["pspa-request"], "src/pension.rs"),
+]
+
+
+def members(source, struct):
+    """The doc comment of each field of a struct, or of each variant of an enum."""
+    m = re.search(r"pub (?:struct|enum) " + struct + r"\b[^{]*\{(.*?)\n\}", source, re.S)
+    if not m:
+        return None
+    found = {}
+    for d in re.finditer(r"((?:[ \t]*///[^\n]*\n)+)[ \t]*(?:pub )?(\w+)", m.group(1)):
+        found[d.group(2)] = " ".join(line.strip()[3:].strip() for line in d.group(1).strip().splitlines())
+    return found
+
+
+def keys_of(schema):
+    """Every property name in a schema, at any depth."""
+    found = set()
+    if isinstance(schema, dict):
+        found |= set(schema.get("properties", {}))
+        for v in schema.values():
+            found |= keys_of(v)
+    elif isinstance(schema, list):
+        for v in schema:
+            found |= keys_of(v)
+    return found
+
+
+# Keys that a lookup by code covers, and are not fields.
+BY_CODE = {"codes", "boxes", "O", "rl1Codes"}
+rows = 0
+more = ["", "## Year-end and yearly work", "", "These are in their own modules. What each field is comes from its doc comment."]
+for module, title, schemas, sources in SURFACES:
+    names = json.loads((root / f"scripts/names/{module}.json").read_text())
+    source = "\n".join((root / f).read_text() for f in sources.split())
+    spec_keys = set()
+    for n in schemas:
+        schema = json.loads((spec / f"schema/{n}.schema.json").read_text())
+        for k, v in schema.get("properties", {}).items():
+            spec_keys.add(k)
+            if k not in BY_CODE:
+                spec_keys |= {x for x in keys_of(v) if not re.fullmatch(r"[A-Z0-9-]{1,4}", x) or k in ("plans",)}
+    used = {k for fields in names.values() for _, keys, _ in fields for k in keys}
+    missing = sorted(k for k in spec_keys if k not in used and k not in BY_CODE)
+    if missing:
+        sys.exit(f"{module}: the spec has {missing} and scripts/names/{module}.json does not")
+    more += ["", f"### {title}", "", f"Module `{module}`."]
+    for struct, fields in names.items():
+        docs = members(source, struct)
+        if docs is None:
+            sys.exit(f"{module}: no public struct or enum {struct} in {sources}")
+        more += ["", f"#### `{struct}`", "", "| Field | Spec | What it is |", "|---|---|---|"]
+        for field, keys, _ in fields:
+            if "," in field:
+                # The variants of an enum, which stand for one key of the spec.
+                parts = [x.strip() for x in field.split(",")]
+                if any(x not in docs for x in parts):
+                    sys.exit(f"{module}: {struct} has no documented variant among {parts}")
+                more.append(f"| {', '.join(f'`{x}`' for x in parts)} | {', '.join(f'`{k}`' for k in keys)} | One variant for each value. |")
+                rows += 1
+                continue
+            if field not in docs:
+                sys.exit(f"{module}: {struct} has no documented member {field}")
+            what = re.sub(r"\s*Spec:.*$", "", docs[field]).replace("|", "\\|")
+            for k in keys:
+                if f"`{k}`" not in docs[field].split("Spec:")[-1] or "Spec:" not in docs[field]:
+                    sys.exit(f"{module}: the doc comment of {struct}.{field} does not end with Spec: `{k}`")
+            more.append(f"| `{field}` | {', '.join(f'`{k}`' for k in keys)} | {what} |")
+            rows += 1
+text = text.rstrip("\n") + "\n" + "\n".join(more) + "\n"
+
 (root / "docs").mkdir(exist_ok=True)
-(root / "docs/field-reference.md").write_text(re.sub(r"BUILDER:(\w+)\.(\w+)", fill, text))
+(root / "docs/field-reference.md").write_text(text)
+print(f"{rows} names of the year-end and yearly surfaces")
 print(f"{sum(len(k) for f in REQUEST.values() for _, k in f)} request names and {len(RESULT['PayResult'])} result fields")

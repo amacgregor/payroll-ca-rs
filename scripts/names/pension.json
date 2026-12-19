@@ -1,0 +1,36 @@
+{
+  "PastService": [
+    ["year", ["year"], "request"],
+    ["years", ["years"], "request"],
+    ["method", ["method"], "request"],
+    ["transfers", ["transfers"], "request"],
+    ["excess_transfers", ["excess"], "request"],
+    ["non_vested_credit", ["nonVested"], "request"],
+    ["benefits_paid", ["paid"], "request"],
+    ["other_assets", ["assets"], "request"],
+    ["service_years", ["service"], "request"],
+    ["age", ["age"], "request"],
+    ["liability", ["liability"], "request"],
+    ["unused_room", ["room"], "request"],
+    ["accumulated_adjustments", ["accumulated"], "request"],
+    ["qualifying_withdrawals", ["withdrawals"], "request"],
+    ["adjustment_reversal", ["reversal"], "request"]
+  ],
+  "PastYear": [
+    ["year", ["year"], "request"],
+    ["benefit_before", ["before"], "request"],
+    ["benefit_after", ["after"], "request"]
+  ],
+  "PastServiceAdjustment": [
+    ["credits_after", ["after"], "result"],
+    ["credits_before", ["before"], "result"],
+    ["adjustment", ["pspa"], "result"],
+    ["required_transfer", ["transfer"], "result"],
+    ["certification", [], "result"]
+  ],
+  "Certification": [
+    ["maximum", ["most"], "result"],
+    ["certified", ["certified"], "result"],
+    ["withdrawal_needed", ["withdrawal"], "result"]
+  ]
+}

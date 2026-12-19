@@ -90,3 +90,12 @@ pub(crate) fn wcb_premium(rate: i64, assessable: i64) -> i64 {
 pub(crate) fn territorial_tax(pay: i64) -> i64 {
     round_div(crate::data::TERRITORIAL_RATE * pay, 10000)
 }
+
+/// The prescribed amount of section 3(2.2): `Territorial.threshold`.
+pub(crate) const TERRITORIAL_THRESHOLD: i64 = 500_000;
+
+/// The remuneration that the territorial tax is on for a year, and the tax: `Territorial.year`.
+pub(crate) fn territorial_year(remuneration: i64, days: i64, employed: i64, outside: bool) -> (i64, i64) {
+    let share = if outside { crate::arith::mul_div(remuneration, days, employed) } else { remuneration };
+    (share, if outside && share <= TERRITORIAL_THRESHOLD { 0 } else { territorial_tax(share) })
+}
