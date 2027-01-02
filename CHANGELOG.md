@@ -2,7 +2,7 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
-## 0.3.0 - Unreleased
+## 0.3.0 - 2027-01-02
 
 For `specVersion` 6.0.0 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v6.0.0`). **Some
 results change**, but only when annual income is exactly at a bracket threshold. No amount on file changes.
