@@ -2,6 +2,38 @@
 
 This project follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/).
 
+## 0.3.0 - Unreleased
+
+For `specVersion` 6.0.0 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v6.0.0`). **Some
+results change**, but only when annual income is exactly at a bracket threshold. No amount on file changes.
+
+### Fixed
+
+- Annual income exactly at a threshold is now in the higher bracket of the federal table and of every provincial and
+  territorial table outside Quebec, as T4127 says. It was in the lower one. Annual tax changes by up to 93 cents in
+  one table. In January 2026, federal tax before credits on $181,440 is $36,932.60, and was $36,933.40.
+- Quebec's own table does not change. TP-1015.F puts income at a threshold in the lower bracket.
+
+### Added
+
+- `Boundary`: which bracket has the income that is exactly at a threshold.
+- The tests run the 1,044 new cases of `brackets.jsonl`: one cent below, at and one cent above every threshold.
+
+### Changed
+
+- `Table` has a second field, its `Boundary`. Code that builds a `Table` or matches on one must add it.
+
+### Waiting on a publisher
+
+- **An edition for July 2027.** The CRA and Revenu Québec publish one if rates change in July. Until then, pay dates
+  from July to December 2027 use the January 2027 amounts.
+- **The RL-1 summary for 2027.** Revenu Québec publishes its guide near the end of 2027. Until then, `Rl1Summary`
+  refuses 2027. Slips and the CRA's review accept it.
+- **Claim amounts by formula with a bonus.** T4127 does not say which income sets the claim amounts. The CRA has given
+  no date. The request is refused.
+- **Amounts for 2028.** The CRA and Revenu Québec publish them near the end of 2027. Until then,
+  `Edition::for_date` returns `None` for 2028.
+
 ## 0.2.1 - 2026-12-19
 
 For `specVersion` 5.1.2 of [lean-payroll-ca](https://github.com/amacgregor/lean-payroll-ca) (tag `v5.1.2`). No amount

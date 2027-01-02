@@ -58,6 +58,11 @@ The result has the same fields everywhere. Some of them hold something else in Q
 
 Federal tax and EI go to the CRA. Quebec income tax, QPP and QPIP go to Revenu Québec.
 
+## Income exactly at a bracket threshold
+
+The two guides put it in different brackets. T4127 uses the higher bracket, and that includes federal tax for an
+employee in Quebec. TP-1015.F uses the lower one for Quebec income tax. The crate follows each guide for its own table.
+
 ## Inputs that only Quebec has
 
 Revenu Québec's guide has inputs that T4127 does not. They are in `quebec`, and the
@@ -142,7 +147,7 @@ their own guide does not give.
 The crate follows the guides.
 
 lean-payroll-ca, the project that the rules come from, recorded results from both calculators. PDOC differs from
-T4127 in 1,029 of 3,868 results. WebRAS differs from TP-1015.F in 42 of 89.
+T4127 in 1,029 of 3,868 results. WebRAS differs from TP-1015.F in 43 of 93.
 
 Those numbers look worse than they are. The cases were picked to find differences. They sit at yearly maximums, or
 have a bonus, or follow a move. For regular pay well below the maximums, expect a difference of a cent or none.
@@ -162,7 +167,7 @@ You are most likely to see these.
 | The health services fund rate | TP-1015.F uses the payroll as it is | WebRAS rounds the payroll first, so the rate can differ by 0.01% |
 
 Neither agency has confirmed that any of these is a mistake.
-[disagreements.md](https://github.com/amacgregor/lean-payroll-ca/blob/v5.1.2/docs/disagreements.md) in lean-payroll-ca
+[disagreements.md](https://github.com/amacgregor/lean-payroll-ca/blob/v6.0.0/docs/disagreements.md) in lean-payroll-ca
 has every difference, with an example and its largest effect.
 
 [field-reference-page]: field-reference.md

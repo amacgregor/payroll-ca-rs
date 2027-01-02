@@ -64,7 +64,8 @@ impl Province {
 /// One row of T4127 Table 8.1.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Bracket {
-    /// Income above this amount is in the bracket.
+    /// Where the bracket starts. The table's [`Boundary`] says whether income of exactly this amount is in this
+    /// bracket or in the one below.
     pub threshold: i64,
     /// `R` or `V`.
     pub rate: i64,
@@ -72,9 +73,30 @@ pub struct Bracket {
     pub k: i64,
 }
 
-/// A rate table in rising order. The first bracket's threshold is not used.
+/// Which bracket has the income that is exactly at a threshold. T4127 and TP-1015.F differ.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Table(pub &'static [Bracket]);
+pub enum Boundary {
+    /// The higher bracket, in T4127's federal and provincial tables: "for income under $58,523, the tax rate is
+    /// 14%" and "for income of $258,482 and over, the tax rate is 33%" (122nd edition).
+    StartsBracket,
+    /// The lower bracket, in Quebec's table. TP-1015.F: "More than $54,345, but not more than $108,680".
+    EndsBracket,
+}
+
+impl Boundary {
+    /// Whether income `a` is in a bracket below the threshold `t`.
+    pub(crate) fn below(self, t: i64, a: i64) -> bool {
+        match self {
+            Boundary::StartsBracket => a < t,
+            Boundary::EndsBracket => a <= t,
+        }
+    }
+}
+
+/// A rate table in rising order, and which bracket has the income at a threshold. The first bracket's threshold is
+/// not used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Table(pub &'static [Bracket], pub Boundary);
 
 impl Table {
     /// The first bracket, which has the lowest rate.
