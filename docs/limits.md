@@ -112,6 +112,10 @@ T4127 does not say how to round Option 2, its method for pay that varies. The cr
 T4127 says to round "as each parenthesis is resolved". The crate rounds each product of a rate and an amount to the
 cent. The CRA's calculator fits that reading.
 
+T4127 puts annual income at the first or last threshold of a rate table in the higher bracket. It says so only for
+the tables that an edition changes, and the January 2027 edition does not say it. The crate does the same at every
+threshold of every T4127 table.
+
 T4127 recommends a credit on at least the CPP paid so far. It names all the CPP there. Its own formula for pay that
 varies uses only the base part, and the crate uses the base part too.
 
@@ -137,6 +141,7 @@ For some rules it could not. The calculator has no such field, or no longer offe
 
 * Pay that varies. PDOC does not have Option 2.
 * Credits for labour-sponsored fund shares. PDOC has no field for them.
+* Annual income exactly at a bracket threshold. No recorded result from PDOC settles which bracket it uses.
 * Claim amounts that depend on income, which is `claims_by_formula`. PDOC uses the amount that you type.
 * A CPP or EI exemption that starts during the year.
 * Quebec income tax for 2024 and 2025. WebRAS no longer offers those years, so the guide's worked examples stand in.

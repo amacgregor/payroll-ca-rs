@@ -37,6 +37,7 @@ files! {
     edition_2027_01: "2027-01.jsonl",
     formula_claims: "formula-claims.jsonl",
     t4127_only: "t4127-only.jsonl",
+    brackets: "brackets.jsonl",
     quebec_webras: "quebec-webras.jsonl",
     quebec_rules: "quebec-rules.jsonl",
     lump_alone: "lump-alone.jsonl",

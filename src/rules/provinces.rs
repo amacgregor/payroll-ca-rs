@@ -5,11 +5,12 @@ use crate::arith::round_div;
 use crate::params::{ClaimRule, FederalParams, ProvRule, ProvinceParams, Table};
 
 impl Table {
-    /// `R × A − K` with `R × A` rounded to the cent. A bracket includes its upper threshold.
+    /// `R × A − K` with `R × A` rounded to the cent. The table's `Boundary` says which bracket has the income
+    /// that is exactly at a threshold.
     pub(crate) fn rate_tax(&self, a: i64) -> i64 {
         let mut b = self.0[0];
         for next in &self.0[1..] {
-            if a <= next.threshold {
+            if self.1.below(next.threshold, a) {
                 break;
             }
             b = *next;

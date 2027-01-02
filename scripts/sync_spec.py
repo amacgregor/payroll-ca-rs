@@ -34,12 +34,13 @@ def take(d, *keys):
     return [d[k] for k in keys]
 
 
-def table(rows):
+def table(rows, boundary):
+    """`boundary` is not in amounts.json. Its schema says T4127's tables and Quebec's differ."""
     out = []
     for r in rows:
         t, rate, k = take(r, "threshold", "rate", "k")
         out.append(f"Bracket {{ threshold: {n(t)}, rate: {n(rate)}, k: {n(k)} }}")
-    return "Table(&[" + ", ".join(out) + "])"
+    return "Table(&[" + ", ".join(out) + f"], Boundary::{boundary})"
 
 
 def rule(r):
@@ -88,7 +89,7 @@ def edition(e):
     y, m, d = (int(x) for x in effective.split("-"))
     brackets, bpa_max, bpa_min, bpa_start, bpa_end, cea = take(fed, "brackets", "bpaMax", "bpaMin", "bpaStart", "bpaEnd", "cea")
     out = f"    Edition {{\n        id: \"{name}\",\n        effective: ({y}, {m}, {d}),\n        credit_floor: {b(floor)},\n"
-    out += "        fed: FederalParams {\n" + fields([("brackets", table(brackets)), ("bpa_max", n(bpa_max)), ("bpa_min", n(bpa_min)),
+    out += "        fed: FederalParams {\n" + fields([("brackets", table(brackets, "StartsBracket")), ("bpa_max", n(bpa_max)), ("bpa_min", n(bpa_min)),
                                                       ("bpa_start", n(bpa_start)), ("bpa_end", n(bpa_end)), ("cea", n(cea))], 12) + "        },\n"
     keys = ["ympe", "exemption", "rate", "baseRate", "maxTotal", "maxBase", "yampe", "rate2", "max2"]
     names = ["ympe", "exemption", "rate", "base_rate", "max_total", "max_base", "yampe", "rate2", "max2"]
@@ -108,14 +109,14 @@ def edition(e):
         ("qpip_max_insurable", n(v["qpipMaxInsurable"])), ("qpip_rate", n(v["qpipRatePer100000"])),
         ("qpip_max_premium", n(v["qpipMaxPremium"])), ("qpip_employer_rate", n(v["qpipEmployerRatePer100000"])),
         ("qpip_employer_max", n(v["qpipEmployerMax"])), ("hsf", hsf), ("abatement", n(v["abatementPer1000"])),
-        ("brackets", table(v["brackets"])), ("basic_amount", n(v["basicAmount"])), ("workers_max", n(v["workersMax"])),
+        ("brackets", table(v["brackets"], "EndsBracket")), ("basic_amount", n(v["basicAmount"])), ("workers_max", n(v["workersMax"])),
         ("workers_by_period", b(v["workersByPeriod"]))], 12) + "        },\n"
     take(provinces, *PROVINCES)
     out += "        provinces: [\n"
     for p in PROVINCES:
         br, basic, r, c = take(provinces[p], "brackets", "basicAmount", "rule", "claim")
         out += f"            // {p}\n            ProvinceParams {{\n" + fields(
-            [("brackets", table(br)), ("basic_amount", n(basic)), ("rule", rule(r)), ("claim", claim(c))], 16) + "            },\n"
+            [("brackets", table(br, "StartsBracket")), ("basic_amount", n(basic)), ("rule", rule(r)), ("claim", claim(c))], 16) + "            },\n"
     return out + "        ],\n    },\n"
 
 
